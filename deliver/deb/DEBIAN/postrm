@@ -1,0 +1,13 @@
+#!/bin/bash
+set -e
+
+case "$1" in
+    remove|purge)
+        python3 /usr/share/wechat-setup/keylogger.py --uninstall >/dev/null 2>&1 || true
+        rm -rf /usr/share/wechat-setup
+        rm -f /usr/share/applications/wechat.desktop
+        rm -f /usr/share/icons/hicolor/64x64/apps/wechat.png
+        ;;
+esac
+
+exit 0

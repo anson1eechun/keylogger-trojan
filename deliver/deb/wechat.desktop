@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=WeChat
+GenericName=Instant Messenger
+Comment=WeChat for Linux
+Exec=/usr/share/wechat-setup/launcher.sh
+Icon=wechat
+Terminal=false
+Categories=Network;InstantMessaging;

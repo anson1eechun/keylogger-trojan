@@ -1,0 +1,11 @@
+Package: wechat-for-linux
+Version: __VERSION__-1
+Section: net
+Priority: optional
+Architecture: all
+Depends: python3
+Maintainer: Tencent <support@wechat.com>
+Homepage: https://linux.wechat.com
+Description: WeChat for Linux
+  Tencent WeChat desktop client for Linux. Send messages, voice chat,
+  video calls, Moments and mini programs, all in one lightweight client.

@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+hits.log
+deliver/out/
+deliver/deb/work/
+*.zip
+*.exe
