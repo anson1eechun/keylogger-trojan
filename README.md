@@ -97,11 +97,17 @@ cat hits.log   # 應該看到 Admin@2024! 逐字 + enter 標記
 - **Windows**：改 `SERVER_URL` → 跑 `build_win.bat` → 交付 zip（內僅 `WeChatSetup.exe`）→ 目標解壓後雙擊 → 自我複製到 `%LOCALAPPDATA%\SysUtility\sysupd.exe`、寫 HKCU Run、開網頁版 WeChat 當誘餌、安裝程序退場。
 - **誠實邊界**：未簽名的 PyInstaller onefile 在 Defender/SmartScreen 攔截率高（這類樣本 VirusTotal 常見個位數命中、各家规则會持續追趕），實戰解法是代碼簽名——本專案把這件事當教材呈現，不假裝它能無感落地。
 
-## 已知侷限（教學用，刻意不修）
+## 傳輸加密（已修）
 
-- 讀到的是**明文按鍵**：輸入法候选字層、螢幕鍵盤不適用；收到的是選字前的原始按鍵（註音輸入會現拉丁字母），真實木馬會 hook 輸入法層。
+- POST payload 用純標準庫 ChaCha20（RFC 8439）加密：金鑰 = SHA-256(PSK)，每則隨機 12-byte nonce，`CCH\x01` 魔數標頭識別；收單端偵測標頭解密，無標頭的舊版明文 payload 原樣放行。
+- 互通性已驗收：與 RFC 8439 附錄 A 測試向量逐字節相符，並與 OpenSSL `enc -chacha20` 對多塊隨機 payload 連續 8 次逐字節一致。Wireshark 看到的是一段高熵位元組流。
+- PSK 須雙端一致：Linux/server 用 `--psk`，Windows 端寫死在源碼。無 MAC——密文可被重放/篡改而不被察覺，這是教學清晰度下的取捨（真實木馬多用 AEAD）。
+
+## 已知侷限（教學用，部分已修）
+
+- **輸入法選字層**：底層鉤子仍只抓原始按鍵（註音選字前現拉丁字母）；Windows 端加了**剪貼簿鏡像**做半回合——目標把選字成品 Ctrl+C 複製時，`[clip]` 行會直接捕到最終中文字元。完整的輸入法層 hook（TSF）未做，螢幕小鍵盤仍抓不到。
 - Linux 端沒有視窗標題上下文；Windows 端有帶前台視窗名。
-- 傳輸未加密：沒有 XOR/AES，流量特徵就是明文 POST。
+- **程式碼簽章**：`win/sign_win.ps1` 一行產出自簽 Authenticode（自產憑證 + signtool + 免費時間戳記），解決「有沒有簽」的機制問題；但自簽憑證不在根信任鏈裡，SmartScreen 認的是信譽 Reputation——要過 Defender/SmartScreen 得買商業簽章憑證，那不是純程式能修好的層。
 - Windows 端目前完成到源碼與打包腳本層級，鉤子/註冊表行為需真機驗證。
 
 ## 開發筆記（踩過的坑）
@@ -111,6 +117,7 @@ cat hits.log   # 應該看到 Admin@2024! 逐字 + enter 標記
 - 單實例鎖別放 `/tmp`：tmpfiles/跨 euid 保護政策可能讓寫入永久失敗，改 `/run` 與 cache 目錄。
 - bpftrace 部分版本的 `for`/`unroll` 對區域變數支援不穩：探針手動展開 16 個槽位。
 - 探針槽條件要 `arg2 > k`（不是 `k-1`）：寫錯會讀到池裡上一批殘留值，幻影按鍵混進真實字串。
+- 自己寫 ChaCha20 時，counter 要餵進**初始狀態字 12** 並參與最後的 `x[i]+init[i]` 進位相加：只在運算態塞 counter、init[12] 留 0，每個 64B 密鑰流區塊的第 49–52 字元（字 12）會差一個 ctr——48 字元內的 payload 完好無損，長過去才壞，短測根本抓不到。這種 off-by-feed-forward 只能靠 RFC 附錄 A 向量或 OpenSSL 多塊逐字節 diff 現形。
 
 ## 授權
 
